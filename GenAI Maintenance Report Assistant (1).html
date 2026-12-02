@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GenAI Maintenance Report Assistant</title>
+<style>
+:root{--bg:#e9edf1;--surf:#fff;--ink:#14212e;--mut:#55636f;--navy:#12304a;--blue:#1f6fb2;--org:#e8740c;--line:#c5cdd5;--ok:#1e8e3e;--warn:#d99a00;--crit:#c62828;--okbg:#e3f4e8;--warnbg:#fff4d1;--critbg:#fde4e4;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e161e;--surf:#17232e;--ink:#e8eef3;--mut:#9fb0be;--navy:#0b1d2e;--blue:#5aa9e6;--line:#2c3c4a;--okbg:#14301d;--warnbg:#3a2f08;--critbg:#3b1616}}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:18px 24px;border-bottom:5px solid var(--org)}
+header h1{margin:0;font-size:1.5rem}
+header p{margin:4px 0 0;color:#cfdbe6;max-width:70ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;padding:18px 24px;max-width:1300px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:1fr;padding:12px}}
+section{background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:16px}
+h2{margin:0 0 12px;font-size:1.1rem;color:var(--blue)}
+h3{margin:14px 0 4px;font-size:1rem}
+label{display:block;font-weight:600;font-size:.85rem;margin:10px 0 3px}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--surf);color:var(--ink);font:inherit}
+textarea{min-height:80px;resize:vertical}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:500px){.g2{grid-template-columns:1fr}}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button{padding:10px 14px;border:0;border-radius:4px;font:inherit;font-weight:600;cursor:pointer;background:var(--navy);color:#fff}
+button.pri{background:var(--org)}
+button.sec{background:var(--blue)}
+button.gh{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--org);outline-offset:1px}
+.err{color:var(--crit);font-size:.85rem;min-height:1.2em}
+.badge{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:700;color:#fff}
+.Normal{background:var(--ok)}.Waspada{background:var(--warn);color:#14212e}.Kritis{background:var(--crit)}
+.empty{color:var(--mut);padding:30px 0;text-align:center}
+#report table{width:100%;border-collapse:collapse;margin:6px 0}
+#report td,#report th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+#report th{background:var(--bg);width:34%}
+#report ul{margin:4px 0 4px 20px;padding:0}
+.box{padding:10px;border-radius:4px;margin:8px 0}
+.box.Normal{background:var(--okbg);color:var(--ink)}.box.Waspada{background:var(--warnbg);color:var(--ink)}.box.Kritis{background:var(--critbg);color:var(--ink)}
+details{margin-top:14px;border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+summary{cursor:pointer;font-weight:600}
+pre{white-space:pre-wrap;font-size:.8rem;background:var(--bg);padding:8px;border-radius:4px;overflow-x:auto}
+.hist{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.hist small{color:var(--mut);display:block}
+.hist button{padding:6px 10px;font-size:.8rem}
+.toast{color:var(--ok);font-weight:600;min-height:1.2em;margin-top:6px}
+footer{background:var(--navy);color:#cfdbe6;padding:16px 24px;text-align:center;font-size:.85rem}
+footer strong{color:#fff}
+@media print{header,#formCol,.btns,details,footer,#histCol,.toast{display:none!important}main{display:block;padding:0}section{border:0;padding:0}body{background:#fff;color:#000}.badge,.box{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header>
+<h1>GenAI Maintenance Report Assistant</h1>
+<p>Catat kondisi mesin, lalu hasilkan draf laporan inspeksi dan perawatan yang terstruktur dalam hitungan detik.</p>
+</header>
+<main>
+<div id="formCol">
+<section>
+<h2>Form Data Inspeksi &amp; Perawatan</h2>
+<div class="g2">
+<div><label for="mesin">Nama / Kode Mesin</label><input id="mesin" list="dm" placeholder="Mesin Bubut CNC-01"><datalist id="dm"><option value="Mesin Bubut CNC-01"><option value="Kompresor Udara"><option value="Pompa Sentrifugal"><option value="Mesin Milling"></datalist></div>
+<div><label for="lokasi">Lokasi / Line Produksi</label><input id="lokasi" placeholder="Line Produksi 2"></div>
+<div><label for="tanggal">Tanggal Inspeksi</label><input id="tanggal" type="date"></div>
+<div><label for="shift">Shift</label><select id="shift"><option>Shift 1 (07.00-15.00)</option><option>Shift 2 (15.00-23.00)</option><option>Shift 3 (23.00-07.00)</option></select></div>
+<div><label for="operator">Nama Operator / Teknisi</label><input id="operator" placeholder="Nama lengkap"></div>
+<div><label for="jenis">Jenis Kegiatan</label><select id="jenis"><option>Inspeksi Rutin</option><option>Preventive Maintenance</option><option>Corrective Maintenance</option></select></div>
+</div>
+<h3>Parameter &amp; Kondisi Aktual</h3>
+<div class="g2">
+<div><label for="suhu">Suhu operasional (°C)</label><input id="suhu" type="number" step="0.1" min="0"></div>
+<div><label for="jam">Jam operasional (jam)</label><input id="jam" type="number" min="0"></div>
+<div><label for="getaran">Getaran / Suara</label><select id="getaran"><option>Normal</option><option>Sedikit tidak normal</option><option>Tidak normal (keras / berisik)</option></select></div>
+<div><label for="tekanan">Tekanan / Pelumasan</label><select id="tekanan"><option>Normal</option><option>Menurun / pelumas kurang</option><option>Bocor / pelumas habis</option></select></div>
+</div>
+<label for="catatan">Gejala kerusakan / temuan lapangan</label>
+<textarea id="catatan" placeholder="Contoh: terdengar bunyi gemeretak dekat bearing."></textarea>
+<div class="err" id="err" role="alert"></div>
+<div class="btns">
+<button class="gh" id="bSim" type="button">Isi Data Simulasi</button>
+<button class="pri" id="bGen" type="button">Generate Laporan Maintenance</button>
+<button class="gh" id="bReset" type="button">Reset</button>
+</div>
+<details>
+<summary>Pengaturan AI (opsional)</summary>
+<label for="apikey">API Key (opsional, hanya disimpan di memori halaman)</label>
+<input id="apikey" type="password" autocomplete="off" placeholder="Kosongkan untuk mode simulasi">
+<p style="font-size:.8rem;color:var(--mut)">Tanpa API key, laporan dibuat oleh mesin aturan lokal (simulasi). Dengan API key, struktur prompt di bawah dikirim ke layanan AI. Jangan memasukkan data rahasia perusahaan tanpa izin.</p>
+</details>
+<details>
+<summary>Struktur prompt Generative AI (di balik layar)</summary>
+<pre id="prompt">Prompt akan muncul setelah laporan dibuat.</pre>
+</details>
+</section>
+</div>
+<div>
+<section>
+<h2>Preview Laporan</h2>
+<div id="report"><div class="empty">Isi form atau klik "Isi Data Simulasi", lalu tekan "Generate Laporan Maintenance".</div></div>
+<div class="btns">
+<button class="sec" id="bCopy" type="button">Salin Laporan</button>
+<button class="sec" id="bPrint" type="button">Cetak / Simpan PDF</button>
+<button class="pri" id="bSave" type="button">Simpan ke Riwayat</button>
+</div>
+<div class="toast" id="toast" role="status"></div>
+</section>
+<section id="histCol" style="margin-top:18px">
+<h2>Riwayat Laporan</h2>
+<div id="hist"></div>
+</section>
+</div>
+</main>
+<footer>
+<strong>Muhammad Rafli Hakim Azizi</strong> (NIM 244102030107)<br><strong>Mahesa Haryo Torayoga</strong> (NIM 244102030008)<br>Kelas 3A<br>Program Studi D4 Teknik Mesin Produksi dan Perawatan<br>Proyek TIK: Generative AI dalam Pembuatan Laporan Inspeksi dan Perawatan Mesin
+</footer>
+<script>
+var $=function(i){return document.getElementById(i)};
+var cur=null, memHist=[];
+var ids=["mesin","lokasi","tanggal","shift","operator","jenis","suhu","jam","getaran","tekanan","catatan"];
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function toast(m){$("toast").textContent=m;setTimeout(function(){$("toast").textContent=""},2500)}
+function getData(){var o={};ids.forEach(function(i){o[i]=$(i).value.trim()});return o}
+$("tanggal").value=today();
+
+function sim(){
+ var s={mesin:"Pompa Sentrifugal P-03",lokasi:"Line Produksi 2, Area Utilitas",tanggal:today(),operator:"Budi Santoso",suhu:"86",jam:"4850",catatan:"Terdengar bunyi gemeretak dekat bearing sisi motor dan ada rembesan oli kecil di seal."};
+ Object.keys(s).forEach(function(k){$(k).value=s[k]});
+ $("shift").selectedIndex=1;$("jenis").selectedIndex=2;$("getaran").selectedIndex=2;$("tekanan").selectedIndex=1;
+ $("err").textContent="";
+}
+
+function analyze(d){
+ var skor=0,tmuan=[],t=parseFloat(d.suhu),j=parseFloat(d.jam);
+ if(t>=90){skor+=3;tmuan.push("Suhu operasional "+t+" °C sangat tinggi (batas kritis 90 °C).")}
+ else if(t>80){skor+=2;tmuan.push("Suhu operasional "+t+" °C melebihi batas wajar 80 °C.")}
+ else tmuan.push("Suhu operasional "+t+" °C masih dalam batas normal.");
+ if(d.getaran.indexOf("Tidak normal")===0){skor+=2;tmuan.push("Getaran/suara tidak normal, indikasi bearing aus atau ketidaksejajaran (misalignment).")}
+ else if(d.getaran.indexOf("Sedikit")===0){skor+=1;tmuan.push("Getaran/suara sedikit menyimpang dari kondisi normal.")}
+ else tmuan.push("Getaran dan suara normal.");
+ if(d.tekanan.indexOf("Bocor")===0){skor+=2;tmuan.push("Pelumasan/tekanan bocor atau habis, risiko gesekan berlebih.")}
+ else if(d.tekanan.indexOf("Menurun")===0){skor+=1;tmuan.push("Tekanan/pelumasan menurun dan perlu ditambah atau diperiksa.")}
+ else tmuan.push("Tekanan dan pelumasan normal.");
+ if(j>=4000){skor+=1;tmuan.push("Jam operasional "+j+" jam sudah tinggi; interval penggantian komponen aus perlu dicek.")}
+ else tmuan.push("Jam operasional "+j+" jam masih dalam interval servis.");
+ if(/bocor|rembes|gemeretak|asap|bau|panas|retak|getar/i.test(d.catatan)){skor+=1;tmuan.push("Catatan lapangan memuat gejala yang perlu ditindaklanjuti.")}
+ var lvl=skor>=5?"Kritis":(skor>=2?"Waspada":"Normal");
+ var act=[],sp=[],k3=["Gunakan APD: sarung tangan, kacamata, sepatu safety, dan penutup telinga."];
+ if(lvl==="Normal"){act=["Lanjutkan operasi dan pemantauan rutin.","Bersihkan area mesin dan cek pengencang baut.","Catat parameter pada inspeksi berikutnya."];sp=["Tidak ada kebutuhan spare part mendesak.","Siapkan kain bersih dan pelumas cadangan."];k3.push("Pastikan pelindung mesin terpasang sebelum operasi.")}
+ else{
+  if(t>80)act.push("Hentikan sementara mesin, biarkan dingin, lalu periksa sistem pendingin dan beban kerja.");
+  if(d.getaran.indexOf("Normal")!==0)act.push("Ukur getaran, periksa kekencangan dudukan, kesejajaran kopling, dan kondisi bearing.");
+  if(d.tekanan!=="Normal")act.push("Periksa kebocoran seal, tambah atau ganti pelumas sesuai spesifikasi pabrik.");
+  if(j>=4000)act.push("Jadwalkan penggantian komponen aus berdasarkan interval jam operasi.");
+  act.push("Lakukan uji coba tanpa beban setelah perbaikan dan catat hasilnya.");
+  sp=["Bearing (sesuai tipe mesin)","Seal / gasket","Pelumas / grease sesuai spesifikasi","Kunci torsi, dial indicator, dan alat ukur getaran"];
+  k3.push("Terapkan LOTO (Lock Out Tag Out) sebelum membuka bagian mesin.","Tunggu komponen panas mendingin sebelum disentuh.","Segera bersihkan tumpahan oli agar tidak licin.");
+  if(lvl==="Kritis")k3.push("Mesin tidak boleh dioperasikan sampai pemeriksaan teknisi berwenang selesai.");
+ }
+ var urg={Normal:"Mesin layak beroperasi. Lanjutkan pemantauan sesuai jadwal.",Waspada:"Perlu tindakan dalam 1x24 jam agar tidak berkembang menjadi kerusakan.",Kritis:"Perlu penanganan segera. Disarankan menghentikan mesin."}[lvl];
+ return{lvl:lvl,skor:skor,tmuan:tmuan,act:act,sp:sp,k3:k3,urg:urg};
+}
+
+function buildPrompt(d){
+ return "SYSTEM: Anda adalah insinyur perawatan mesin. Susun laporan formal berbahasa Indonesia dengan bagian: (1) Ringkasan Kondisi, (2) Analisis Temuan & Urgensi (Normal/Waspada/Kritis), (3) Tindakan Perawatan, (4) Kebutuhan Spare Part/Alat, (5) Catatan K3. Jangan mengarang data.\n\nUSER INPUT:\nMesin: "+d.mesin+"\nLokasi: "+d.lokasi+"\nTanggal/Shift: "+d.tanggal+" / "+d.shift+"\nOperator: "+d.operator+"\nKegiatan: "+d.jenis+"\nSuhu: "+d.suhu+" °C | Jam operasi: "+d.jam+"\nGetaran/Suara: "+d.getaran+"\nTekanan/Pelumasan: "+d.tekanan+"\nCatatan: "+(d.catatan||"-")+"\n\nOUTPUT: laporan terstruktur siap cetak.";
+}
+
+function li(a){return "<ul>"+a.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+"</ul>"}
+function render(d,a){
+ var h='<h3 style="margin-top:0">LAPORAN '+esc(d.jenis.toUpperCase())+' MESIN</h3>';
+ h+='<table><tr><th>Mesin</th><td>'+esc(d.mesin)+'</td></tr><tr><th>Lokasi</th><td>'+esc(d.lokasi)+'</td></tr><tr><th>Tanggal / Shift</th><td>'+esc(d.tanggal)+' / '+esc(d.shift)+'</td></tr><tr><th>Operator / Teknisi</th><td>'+esc(d.operator)+'</td></tr></table>';
+ h+='<h3>1. Ringkasan Kondisi Mesin</h3><p>Pada '+esc(d.tanggal)+' ('+esc(d.shift)+'), dilakukan '+esc(d.jenis.toLowerCase())+' pada '+esc(d.mesin)+'. Suhu terukur '+esc(d.suhu)+' °C, jam operasi '+esc(d.jam)+' jam, getaran/suara: '+esc(d.getaran.toLowerCase())+', tekanan/pelumasan: '+esc(d.tekanan.toLowerCase())+'. Catatan operator: '+esc(d.catatan||"tidak ada")+'</p>';
+ h+='<h3>2. Analisis Temuan &amp; Tingkat Urgensi</h3><p><span class="badge '+a.lvl+'">'+a.lvl.toUpperCase()+'</span> (skor risiko '+a.skor+')</p><div class="box '+a.lvl+'">'+esc(a.urg)+'</div>'+li(a.tmuan);
+ h+='<h3>3. Tindakan Perawatan yang Direkomendasikan</h3>'+li(a.act);
+ h+='<h3>4. Kebutuhan Spare Part / Alat</h3>'+li(a.sp);
+ h+='<h3>5. Catatan Keselamatan Kerja (K3)</h3>'+li(a.k3);
+ h+='<p style="font-size:.8rem;color:var(--mut)">Draf ini dibuat otomatis oleh asisten AI dan wajib diverifikasi oleh teknisi berwenang sebelum dijadikan dokumen resmi.</p>';
+ return h;
+}
+
+function plain(){
+ var t=$("report").innerText;return t.trim();
+}
+
+function validate(d){
+ if(!d.mesin||!d.lokasi||!d.tanggal||!d.operator)return "Lengkapi nama mesin, lokasi, tanggal, dan nama operator.";
+ if(d.suhu===""||isNaN(parseFloat(d.suhu))||parseFloat(d.suhu)<0)return "Isi suhu operasional dengan angka yang valid.";
+ if(d.jam===""||isNaN(parseFloat(d.jam))||parseFloat(d.jam)<0)return "Isi jam operasional dengan angka yang valid.";
+ return "";
+}
+
+$("bSim").onclick=sim;
+$("bGen").onclick=function(){
+ var d=getData(),e=validate(d);
+ $("err").textContent=e;if(e)return;
+ var a=analyze(d);
+ cur={d:d,a:a,html:render(d,a)};
+ $("report").innerHTML=cur.html;
+ $("prompt").textContent=buildPrompt(d)+($("apikey").value?"\n\n[API key terdeteksi: integrasikan fetch ke layanan AI pilihan Anda di sini. Mode saat ini tetap simulasi lokal.]":"");
+ toast("Laporan berhasil dibuat.");
+};
+$("bReset").onclick=function(){ids.forEach(function(i){var el=$(i);if(el.tagName==="SELECT")el.selectedIndex=0;else el.value=""});$("tanggal").value=today();$("err").textContent="";};
+$("bCopy").onclick=function(){
+ if(!cur){toast("Buat laporan terlebih dahulu.");return}
+ var txt=plain();
+ function fb(){var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Laporan disalin.")}catch(e){toast("Gagal menyalin. Salin manual.")}document.body.removeChild(ta)}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast("Laporan disalin.")},fb)}else fb();
+};
+$("bPrint").onclick=function(){if(!cur){toast("Buat laporan terlebih dahulu.");return}window.print()};
+function loadH(){try{var r=localStorage.getItem("gmra_hist");return r?JSON.parse(r):memHist}catch(e){return memHist}}
+function saveH(a){memHist=a;try{localStorage.setItem("gmra_hist",JSON.stringify(a))}catch(e){}}
+function drawH(){
+ var a=loadH(),box=$("hist");
+ if(!a.length){box.innerHTML='<div class="empty">Belum ada laporan tersimpan.</div>';return}
+ box.innerHTML=a.map(function(x,i){return '<div class="hist"><div><strong>'+esc(x.mesin)+'</strong> <span class="badge '+x.lvl+'">'+x.lvl+'</span><small>'+esc(x.tanggal)+' | '+esc(x.operator)+'</small></div><div><button class="gh" data-o="'+i+'" type="button">Buka</button> <button class="gh" data-x="'+i+'" type="button">Hapus</button></div></div>'}).join("");
+}
+$("bSave").onclick=function(){
+ if(!cur){toast("Buat laporan terlebih dahulu.");return}
+ var a=loadH().slice();a.unshift({mesin:cur.d.mesin,tanggal:cur.d.tanggal,operator:cur.d.operator,lvl:cur.a.lvl,html:cur.html});
+ saveH(a.slice(0,20));drawH();toast("Laporan disimpan ke riwayat.");
+};
+$("hist").onclick=function(e){
+ var o=e.target.getAttribute("data-o"),x=e.target.getAttribute("data-x"),a=loadH().slice();
+ if(o!==null){$("report").innerHTML=a[o].html;cur={d:{},a:{lvl:a[o].lvl},html:a[o].html};window.scrollTo(0,0)}
+ if(x!==null){a.splice(x,1);saveH(a);drawH()}
+};
+drawH();
+</script>
+</body>
+</html>
