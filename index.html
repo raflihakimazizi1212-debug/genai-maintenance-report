@@ -101,7 +101,7 @@ footer{background:rgba(6,20,34,.9)}
 <label>Nama/kode mesin<input id="mesin" list="daftar" required><datalist id="daftar"><option value="Gear Pump GP-01"><option value="Mesin CNC CNC-02"><option value="Kompresor KP-03"></datalist></label>
 <label>Lokasi / Line Produksi<input id="lokasi" placeholder="Contoh: Workshop Produksi, Line 2" required></label>
 <label>Tanggal<input id="tanggal" type="date" required></label>
-<label>Shift<select id="shift"><option>Pagi</option><option>Siang</option><option>Malam</option></select></label>
+<label>Shift<select id="shift"><option>Pagi (07.00–15.00)</option><option>Siang (15.00–23.00)</option><option>Malam (23.00–07.00)</option></select></label>
 <label>Nama operator<input id="operator" required></label>
 <label>Jenis kegiatan<select id="jenis"><option>Inspeksi</option><option>Preventive maintenance</option><option>Corrective maintenance</option></select></label>
 <label>Suhu (°C)<input id="suhu" type="number" step="0.1" required></label>
@@ -118,6 +118,7 @@ footer{background:rgba(6,20,34,.9)}
 <div id="daftarFoto" class="photos"></div>
 <h3>Mode AI</h3>
 <label>API key Anthropic (opsional, kosongkan untuk simulasi)<input id="key" type="password" autocomplete="off"></label>
+<p><small>Tanpa API key, laporan dibuat dengan simulasi berbasis aturan. Dengan API key, data dan foto dikirim ke Anthropic. Hasil wajib diverifikasi teknisi.</small></p>
 <button type="submit" id="buat">Buat Laporan</button><button type="button" id="simulasi" class="alt">Isi Data Simulasi</button><button type="button" id="reset" class="alt">Kosongkan Form</button>
 </form>
 </section>
@@ -201,7 +202,7 @@ $("file").onchange=e=>{
 };
 
 $("simulasi").onclick=()=>{
-  const d={mesin:"Gear Pump GP-01",lokasi:"Workshop Produksi, Line 2",tanggal:hariIni(),shift:"Pagi",operator:"Operator Simulasi",jenis:"Inspeksi",suhu:76,getar:"Sedikit tidak normal",oli:"Kurang",jam:4350,catatan:"Bearing terdengar berisik dan terdapat rembesan oli pada seal poros."};
+  const d={mesin:"Gear Pump GP-01",lokasi:"Workshop Produksi, Line 2",tanggal:hariIni(),shift:"Pagi (07.00–15.00)",operator:"Operator Simulasi",jenis:"Inspeksi",suhu:76,getar:"Sedikit tidak normal",oli:"Kurang",jam:4350,catatan:"Bearing terdengar berisik dan terdapat rembesan oli pada seal poros."};
   for(const k in d)$(k).value=d[k];
 };
 
