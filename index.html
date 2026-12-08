@@ -88,6 +88,17 @@ pre{white-space:pre-wrap;font-size:.8rem;background:var(--bg);padding:8px;border
 footer{background:var(--navy);color:#cfdbe6;padding:16px 24px;text-align:center;font-size:.85rem}
 footer strong{color:#fff}
 @media print{header,#formCol,.btns,details,footer,#histCol,.toast{display:none!important}main{display:block;padding:0}section{border:0;padding:0}body{background:#fff;color:#000}.badge,.box{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.filebtn{display:inline-block;padding:10px 14px;border-radius:4px;font-weight:600;cursor:pointer;background:var(--blue);color:#fff;margin:0}
+#vid{width:100%;max-height:300px;background:#000;border-radius:4px;margin-top:8px}
+.ph{display:grid;grid-template-columns:70px 1fr auto;gap:8px;align-items:center;margin-top:8px}
+.ph img{width:70px;height:56px;object-fit:cover;border-radius:4px}
+.ph button{padding:6px 10px;font-size:.8rem}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pg figure{margin:0}.pg img{width:100%;border-radius:4px;border:1px solid var(--line)}.pg figcaption{font-size:.8rem}
+.docs{max-width:1300px;margin:0 auto;padding:0 24px 18px;position:relative;z-index:1}
+.docs table{width:100%;border-collapse:collapse;font-size:.85rem}.docs td,.docs th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}.docs th{background:var(--bg)}
+@media(max-width:860px){.docs{padding:0 12px 12px}}
+@media print{.docs{display:none!important}}
 </style>
 </head>
 <body>
@@ -131,7 +142,7 @@ footer strong{color:#fff}
 <section>
 <h2>Form Data Inspeksi &amp; Perawatan</h2>
 <div class="g2">
-<div><label for="mesin">Nama / Kode Mesin</label><input id="mesin" list="dm" placeholder="Mesin Bubut CNC-01"><datalist id="dm"><option value="Mesin Bubut CNC-01"><option value="Kompresor Udara"><option value="Pompa Sentrifugal"><option value="Mesin Milling"></datalist></div>
+<div><label for="mesin">Nama / Kode Mesin</label><input id="mesin" list="dm" placeholder="Mesin Bubut CNC-01"><datalist id="dm"><option value="Mesin Bubut CNC-01"><option value="Kompresor Udara"><option value="Pompa Sentrifugal"><option value="Mesin Milling"><option value="Gear Pump"></datalist></div>
 <div><label for="lokasi">Lokasi / Line Produksi</label><input id="lokasi" placeholder="Line Produksi 2"></div>
 <div><label for="tanggal">Tanggal Inspeksi</label><input id="tanggal" type="date"></div>
 <div><label for="shift">Shift</label><select id="shift"><option>Shift 1 (07.00-15.00)</option><option>Shift 2 (15.00-23.00)</option><option>Shift 3 (23.00-07.00)</option></select></div>
@@ -147,6 +158,11 @@ footer strong{color:#fff}
 </div>
 <label for="catatan">Gejala kerusakan / temuan lapangan</label>
 <textarea id="catatan" placeholder="Contoh: terdengar bunyi gemeretak dekat bearing."></textarea>
+<h3>Dokumentasi Foto</h3>
+<div class="btns" style="margin-top:6px"><button class="sec" id="bCam" type="button">Buka Kamera</button><label class="filebtn">Pilih dari Galeri/File<input id="file" type="file" accept="image/*" multiple hidden></label></div>
+<div id="camBox" hidden><video id="vid" autoplay playsinline muted></video><div class="btns"><button class="pri" id="bShot" type="button">Ambil Foto</button><button class="gh" id="bCamOff" type="button">Tutup Kamera</button></div></div>
+<div class="err" id="camErr" role="alert"></div>
+<div id="photos"></div>
 <div class="err" id="err" role="alert"></div>
 <div class="btns">
 <button class="gh" id="bSim" type="button">Isi Data Simulasi</button>
@@ -245,7 +261,7 @@ function render(d,a){
  h+='<h3>2. Analisis Temuan &amp; Tingkat Urgensi</h3><p><span class="badge '+a.lvl+'">'+a.lvl.toUpperCase()+'</span> (skor risiko '+a.skor+')</p><div class="box '+a.lvl+'">'+esc(a.urg)+'</div>'+li(a.tmuan);
  h+='<h3>3. Tindakan Perawatan yang Direkomendasikan</h3>'+li(a.act);
  h+='<h3>4. Kebutuhan Spare Part / Alat</h3>'+li(a.sp);
- h+='<h3>5. Catatan Keselamatan Kerja (K3)</h3>'+li(a.k3);
+ h+='<h3>5. Catatan Keselamatan Kerja (K3)</h3>'+li(a.k3)+photoHtml();
  h+='<p style="font-size:.8rem;color:var(--mut)">Draf ini dibuat otomatis oleh asisten AI dan wajib diverifikasi oleh teknisi berwenang sebelum dijadikan dokumen resmi.</p>';
  return h;
 }
@@ -271,7 +287,7 @@ $("bGen").onclick=function(){
  $("prompt").textContent=buildPrompt(d)+($("apikey").value?"\n\n[API key terdeteksi: integrasikan fetch ke layanan AI pilihan Anda di sini. Mode saat ini tetap simulasi lokal.]":"");
  toast("Laporan berhasil dibuat.");
 };
-$("bReset").onclick=function(){ids.forEach(function(i){var el=$(i);if(el.tagName==="SELECT")el.selectedIndex=0;else el.value=""});$("tanggal").value=today();$("err").textContent="";};
+$("bReset").onclick=function(){photos=[];renderPh();stopCam();$("camErr").textContent="";ids.forEach(function(i){var el=$(i);if(el.tagName==="SELECT")el.selectedIndex=0;else el.value=""});$("tanggal").value=today();$("err").textContent="";};
 $("bCopy").onclick=function(){
  if(!cur){toast("Buat laporan terlebih dahulu.");return}
  var txt=plain();
@@ -280,7 +296,7 @@ $("bCopy").onclick=function(){
 };
 $("bPrint").onclick=function(){if(!cur){toast("Buat laporan terlebih dahulu.");return}window.print()};
 function loadH(){try{var r=localStorage.getItem("gmra_hist");return r?JSON.parse(r):memHist}catch(e){return memHist}}
-function saveH(a){memHist=a;try{localStorage.setItem("gmra_hist",JSON.stringify(a))}catch(e){}}
+function saveH(a){memHist=a;try{localStorage.setItem("gmra_hist",JSON.stringify(a));return true}catch(e){try{localStorage.setItem("gmra_hist",JSON.stringify(a.map(function(x){x.html=x.html.replace(/<img[^>]*>/g,"");return x})))}catch(e2){}return false}}
 function drawH(){
  var a=loadH(),box=$("hist");
  if(!a.length){box.innerHTML='<div class="empty">Belum ada laporan tersimpan.</div>';return}
@@ -289,7 +305,7 @@ function drawH(){
 $("bSave").onclick=function(){
  if(!cur){toast("Buat laporan terlebih dahulu.");return}
  var a=loadH().slice();a.unshift({mesin:cur.d.mesin,tanggal:cur.d.tanggal,operator:cur.d.operator,lvl:cur.a.lvl,html:cur.html});
- saveH(a.slice(0,20));drawH();toast("Laporan disimpan ke riwayat.");
+ var ok=saveH(a.slice(0,20));drawH();toast(ok?"Laporan disimpan ke riwayat.":"Penyimpanan penuh: laporan disimpan tanpa foto.");
 };
 $("hist").onclick=function(e){
  var o=e.target.getAttribute("data-o"),x=e.target.getAttribute("data-x"),a=loadH().slice();
@@ -297,6 +313,20 @@ $("hist").onclick=function(e){
  if(x!==null){a.splice(x,1);saveH(a);drawH()}
 };
 drawH();
+var photos=[],stream=null;
+function renderPh(){$("photos").innerHTML=photos.map(function(p,i){return '<div class="ph"><img src="'+p.src+'" alt="Foto '+(i+1)+'"><input data-c="'+i+'" value="'+esc(p.cap)+'" placeholder="Keterangan foto '+(i+1)+'" aria-label="Keterangan foto '+(i+1)+'"><button class="gh" data-d="'+i+'" type="button">Hapus</button></div>'}).join("")}
+function shrink(el,w,h){var s=Math.min(1,800/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext("2d").drawImage(el,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.7)}
+function addPh(src){if(photos.length>=6){$("camErr").textContent="Maksimal 6 foto per laporan.";return}photos.push({src:src,cap:""});renderPh()}
+function stopCam(){if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$("camBox").hidden=true}
+function photoHtml(){var h='<h3>6. Lampiran Dokumentasi Foto</h3>';if(!photos.length)return h+'<p>Tidak ada foto dilampirkan.</p>';return h+'<div class="pg">'+photos.map(function(p,i){return '<figure><img src="'+p.src+'" alt="Foto '+(i+1)+'"><figcaption>Foto '+(i+1)+': '+esc(p.cap||"tanpa keterangan")+'</figcaption></figure>'}).join("")+'</div>'}
+$("bCam").onclick=function(){var e=$("camErr");e.textContent="";
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.isSecureContext){e.textContent="Kamera hanya bisa dibuka lewat HTTPS atau localhost. Gunakan Pilih dari Galeri/File sebagai gantinya.";return}
+ navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false}).then(function(s){stream=s;$("vid").srcObject=s;$("camBox").hidden=false},function(){e.textContent="Kamera tidak dapat diakses. Periksa izin kamera di browser atau pakai Galeri/File."})};
+$("bShot").onclick=function(){var v=$("vid");if(!v.videoWidth){$("camErr").textContent="Kamera belum siap, tunggu sebentar.";return}addPh(shrink(v,v.videoWidth,v.videoHeight))};
+$("bCamOff").onclick=stopCam;
+$("file").onchange=function(e){Array.prototype.forEach.call(e.target.files,function(f){var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){addPh(shrink(im,im.width,im.height));URL.revokeObjectURL(u)};im.onerror=function(){$("camErr").textContent="File "+f.name+" bukan gambar yang valid."};im.src=u});e.target.value=""};
+$("photos").oninput=function(e){var i=e.target.getAttribute("data-c");if(i!==null)photos[i].cap=e.target.value};
+$("photos").onclick=function(e){var i=e.target.getAttribute("data-d");if(i!==null){photos.splice(i,1);renderPh()}};
 </script>
 </body>
 </html>
